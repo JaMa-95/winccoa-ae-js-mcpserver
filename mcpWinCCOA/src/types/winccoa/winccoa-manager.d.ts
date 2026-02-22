@@ -24,6 +24,8 @@ declare module 'winccoa-manager' {
     dpTypeGet(dpType: string, withSubTypes?: boolean): any;
     dpTypeName(dpName: string): string;
     dpTypeCreate(typeNode: WinccoaDpTypeNode): Promise<boolean>;
+    dpTypeChange(typeNode: WinccoaDpTypeNode): Promise<boolean>;
+    dpTypeDelete(typeName: string): Promise<boolean>;
     dpGetUnit(dpElement: string): string;
     dpGetDescription(dpElement: string): string;
 
@@ -32,7 +34,7 @@ declare module 'winccoa-manager' {
   }
 
   export class WinccoaDpTypeNode {
-    constructor(name: string, type: number, refName: string, children: WinccoaDpTypeNode[]);
+    constructor(name: string, type: number, refName: string, children: WinccoaDpTypeNode[], newName?: string);
     name: string;
     type: number;
     refName: string;
