@@ -75,11 +75,28 @@ const ELEMENT_TYPE_MAP: Record<string, number> = {
 };
 
 /**
+ * Valid element type names as Zod enum
+ */
+const ELEMENT_TYPE_ENUM = z.enum([
+  'Struct',
+  'Int', 'Float', 'Bool', 'Bit32', 'String', 'Time', 'Dpid', 'Char', 'UInt',
+  'Typeref', 'LangString', 'Blob', 'Long', 'ULong', 'Bit64',
+  'DynChar', 'DynUInt', 'DynInt', 'DynFloat', 'DynBool', 'DynBit32', 'DynString',
+  'DynTime', 'DynDpid', 'DynLangString', 'DynBlob', 'DynBit64', 'DynLong', 'DynULong',
+  'UIntStruct', 'IntStruct', 'FloatStruct', 'BoolStruct', 'Bit32Struct', 'StringStruct',
+  'TimeStruct', 'CharStruct', 'DynCharStruct', 'DynUIntStruct', 'DynIntStruct',
+  'DynFloatStruct', 'DynBoolStruct', 'DynBit32Struct', 'DynStringStruct', 'DynTimeStruct',
+  'DynDpidStruct', 'DpidStruct', 'LangStringStruct', 'DynLangStringStruct', 'BlobStruct',
+  'DynBlobStruct', 'Bit64Struct', 'DynBit64Struct', 'LongStruct', 'DynLongStruct',
+  'ULongStruct', 'DynULongStruct'
+]);
+
+/**
  * JSON node structure for datapoint type definition
  */
 interface JsonDpTypeNode {
   name: string;
-  type: string;
+  type: z.infer<typeof ELEMENT_TYPE_ENUM>;
   refName?: string;
   children?: JsonDpTypeNode[];
 }
@@ -95,31 +112,11 @@ interface DpTypeNode {
 }
 
 /**
- * Build a Zod schema for a DPT node element with explicit nesting depth.
- * The deepest level uses .passthrough() to allow further nesting at runtime.
- * @param depth - Number of nesting levels to explicitly define (default: 5)
- * @returns Zod schema for a DPT node element
+ * Schema for DPT node elements.
+ * Using z.any() to bypass JSON Schema generation issues with deeply nested structures.
+ * Actual validation is performed by jsonToWinccoaDpTypeNode() function at runtime.
  */
-function buildDpTypeNodeSchema(depth: number = 5): z.ZodTypeAny {
-  // Deepest level: no explicit children, passthrough allows runtime nesting beyond schema depth
-  let schema: z.ZodTypeAny = z.object({
-    name: z.string().describe("Element name"),
-    type: z.string().describe("Element type (e.g., Struct, Int, Float, Bool, String)"),
-    refName: z.string().optional().describe("Reference type name for Typeref elements"),
-  }).passthrough();
-
-  // Build from inside out: each level wraps the inner level as its children
-  for (let i = 0; i < depth; i++) {
-    schema = z.object({
-      name: z.string().describe("Element name"),
-      type: z.string().describe("Element type (e.g., Struct, Int, Float, Bool, String)"),
-      refName: z.string().optional().describe("Reference type name for Typeref elements"),
-      children: z.array(schema).optional().describe("Array of child elements (for Struct types, supports nesting)")
-    }).passthrough();
-  }
-
-  return schema;
-}
+const dpTypeNodeSchema = z.any().describe("JSON structure defining the datapoint type hierarchy with elements and optional nested structures");
 
 /**
  * Convert a JSON structure to WinccoaDpTypeNode tree
@@ -270,7 +267,7 @@ Throws WinccoaError if:
 - Reference type (refName) does not exist`,
     {
       typeName: z.string().min(1, "typeName must be a non-empty string"),
-      structure: buildDpTypeNodeSchema(5)
+      structure: z.any()
         .describe("JSON object defining the type structure tree (root node with nested children)")
     },
     async ({ typeName, structure }: { typeName: string; structure: JsonDpTypeNode }) => {
